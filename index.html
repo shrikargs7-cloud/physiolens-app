@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#E1191C" />
+  <title>PhysioLens — On-Device Rehab &amp; Posture Coach</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top iQOO Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="PhysioLens" class="brand-logo" />
+        <div>
+          <div class="brand-title">Physio<span>Lens</span></div>
+          <div class="brand-sub">iQOO Edge Rehab &amp; Posture Coach</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="PhysioLens Modules">
+        <button class="tab-btn active" data-tab="coach" role="tab" aria-selected="true">Live Coach</button>
+        <button class="tab-btn" data-tab="imu" role="tab" aria-selected="false">100Hz IMU Lab</button>
+        <button class="tab-btn" data-tab="report" role="tab" aria-selected="false">ROM Report</button>
+      </nav>
+
+      <div class="top-pills">
+        <span class="status-pill pill-emerald" id="hudFpsPill">
+          <span class="dot"></span>
+          <span id="hudFpsText">60 FPS • SIM</span>
+        </span>
+        <span class="status-pill pill-crimson" id="hudLatencyPill">
+          <span>NPU 11.4 ms • 0 VIDEO</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- TAB 1: LIVE COACH -->
+      <section class="tab-panel active" id="tab-coach">
+        <div class="coach-grid">
+          <!-- Left: Camera / Pose Viewport -->
+          <div class="card viewport-card">
+            <div class="card-hdr">
+              <div class="hdr-title">
+                <span class="badge badge-red" id="modeBadge">STAGE SIMULATOR</span>
+                <span id="protocolTitle">Knee Flexion &amp; Squat</span>
+              </div>
+              <div class="mode-switch">
+                <button class="btn btn-sm btn-ghost active" id="btnModeSim">Stage Sim</button>
+                <button class="btn btn-sm btn-red" id="btnModeCam">Live Camera</button>
+              </div>
+            </div>
+
+            <div class="viewport-wrap">
+              <video id="webcamVideo" playsinline muted class="hidden"></video>
+              <canvas id="poseCanvas" width="720" height="540"></canvas>
+
+              <!-- Floating HUD Overlays -->
+              <div class="hud-top-row">
+                <div class="hud-chip" id="hudJointChip">KNEE: 168°</div>
+                <div class="hud-chip" id="hudShoulderChip">SHOULDERS: LEVEL</div>
+              </div>
+
+              <div class="hud-voice-banner" id="voiceBanner">
+                <div class="voice-dot"></div>
+                <div class="voice-wave" id="voiceWave">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <div class="voice-text-wrap">
+                  <div class="voice-label" id="voiceLabel">HINGLISH VOICE COACH • READY</div>
+                  <div class="voice-quote" id="voiceQuote">"Shabash! Ready for your rehab set."</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Judge Quick Fault / Stage Demo Controls -->
+            <div class="stage-bar">
+              <span class="stage-label">Stage Demo Fault Triggers:</span>
+              <div class="stage-actions">
+                <button class="btn btn-xs btn-emerald" data-fault="clean">Clean Rep (Green)</button>
+                <button class="btn btn-xs btn-red" data-fault="shoulder">L-Shoulder +12° Fault</button>
+                <button class="btn btn-xs btn-amber" data-fault="shallow">Shallow Depth (&lt;75°)</button>
+                <button class="btn btn-xs btn-crimson" data-fault="spine">Spine Tilt Safety (&gt;25°)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Exercise Controls, Telemetry & Voice Settings -->
+          <div class="side-stack">
+            <div class="card telemetry-card">
+              <div class="card-hdr hdr-dark">
+                <span>Live Kinematic Telemetry</span>
+                <span class="mono" id="fsmStatePill">STATE: IDLE</span>
+              </div>
+              <div class="kpi-row">
+                <div class="kpi-tile">
+                  <div class="kpi-lbl">REPS COMPLETED</div>
+                  <div class="kpi-val"><span id="repCountVal">00</span> <small>/ 12</small></div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-lbl">FORM SCORE</div>
+                  <div class="kpi-val emerald" id="formScoreVal">96<small>/100</small></div>
+                </div>
+                <div class="kpi-tile">
+                  <div class="kpi-lbl">PEAK ROM</div>
+                  <div class="kpi-val coral" id="peakRomVal">94°</div>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label class="ctrl-label">Rehab Protocol</label>
+                <div class="protocol-pills" id="protocolPills">
+                  <button class="pill-choice active" data-protocol="knee">Knee Flexion</button>
+                  <button class="pill-choice" data-protocol="shoulder">Shoulder Raise</button>
+                  <button class="pill-choice" data-protocol="spine">Spine Posture</button>
+                </div>
+              </div>
+
+              <div class="control-group row-between">
+                <div>
+                  <label class="ctrl-label">Voice Coaching Language</label>
+                  <div class="protocol-pills" id="langPills">
+                    <button class="pill-choice active" data-lang="hinglish">Hinglish (hi-IN)</button>
+                    <button class="pill-choice" data-lang="english">English (en-IN)</button>
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-outline" id="btnTestVoice">Test Voice Cue</button>
+              </div>
+
+              <div class="session-actions">
+                <button class="btn btn-emerald" id="btnSaveSession">Save Set to Local ROM DB</button>
+                <button class="btn btn-pain" id="btnPainStop">I Feel Pain / Dard Ho Raha Hai</button>
+              </div>
+            </div>
+
+            <div class="card log-card">
+              <div class="card-hdr">
+                <span>Deterministic Voice Arbitrator Log</span>
+                <span class="mono">5° Deadband • 2.5s Cooldown</span>
+              </div>
+              <ul class="coach-log" id="coachLogList">
+                <li class="log-ok"><strong>[READY]</strong> 3D World Vector engine initialized (One-Euro fc=1.0Hz).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 100HZ IMU LAB -->
+      <section class="tab-panel" id="tab-imu">
+        <div class="imu-grid">
+          <div class="card">
+            <div class="card-hdr">
+              <span>Postural Balance Sway Radar (100Hz Proxy)</span>
+              <span class="badge badge-amber" id="imuSourceBadge">SIMULATED 100HZ</span>
+            </div>
+            <div class="imu-canvas-wrap">
+              <canvas id="swayCanvas" width="460" height="360"></canvas>
+            </div>
+            <div class="kpi-row compact">
+              <div class="kpi-tile">
+                <div class="kpi-lbl">STABILITY SCORE</div>
+                <div class="kpi-val emerald" id="imuStabilityVal">93<small>/100</small></div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-lbl">SWAY AREA</div>
+                <div class="kpi-val" id="imuSwayVal">1.6 <small>cm²</small></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr hdr-dark">
+              <span>Hand Tremor Bandpass DSP (3–12 Hz)</span>
+              <span class="mono">2nd-Order IIR</span>
+            </div>
+            <div class="imu-canvas-wrap">
+              <canvas id="tremorCanvas" width="540" height="360"></canvas>
+            </div>
+            <div class="kpi-row compact">
+              <div class="kpi-tile">
+                <div class="kpi-lbl">RMS TREMOR</div>
+                <div class="kpi-val coral" id="imuRmsVal">0.13 <small>g</small></div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-lbl">STATUS</div>
+                <div class="kpi-val emerald" id="imuStatusVal">STEADY</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card imu-controls-card">
+            <div class="card-hdr">
+              <span>Zero-Wearable Sensor Controls</span>
+              <span class="mono">0 External Straps</span>
+            </div>
+            <div class="imu-ctrl-body">
+              <p class="muted-copy">
+                On an iQOO smartphone, PhysioLens taps built-in <span class="mono">DeviceMotion</span> Gyroscope + Accelerometer sensors. Use live phone sensors or trigger stage scenarios below:
+              </p>
+              <div class="stage-actions wrap">
+                <button class="btn btn-red" id="btnEnableDeviceImu">Use Live Phone IMU Sensors</button>
+                <button class="btn btn-emerald" data-imu-mode="steady">Sim: Steady Stance</button>
+                <button class="btn btn-amber" data-imu-mode="sway">Sim: Balance Sway</button>
+                <button class="btn btn-crimson" data-imu-mode="tremor">Sim: 3–12 Hz Tremor Burst</button>
+              </div>
+              <div class="privacy-strip">
+                <strong>Zero-Wearable Clinical Value:</strong> Replaces ₹8,000+ wearable straps for elderly fall-risk balance screening and post-stroke tremor monitoring.
+              </div>
+              <button class="btn btn-outline" id="btnSaveImu">Log IMU Score to Local DB</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ROM REPORT & CLINICIAN EXPORT -->
+      <section class="tab-panel" id="tab-report">
+        <div class="report-grid">
+          <div class="card">
+            <div class="card-hdr">
+              <span>7-Day Knee &amp; Shoulder ROM Progression</span>
+              <span class="badge badge-green">LOCAL STORAGE • 0 VIDEO</span>
+            </div>
+            <div class="chart-wrap" id="romChartContainer"></div>
+            <div class="export-bar">
+              <button class="btn btn-red" id="btnExportPdf">Export 1-Page Clinician PDF</button>
+              <button class="btn btn-outline" id="btnExportJson">Download Numeric Angle JSON</button>
+              <button class="btn btn-ghost" id="btnResetDb">Reset Demo Data</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hdr hdr-dark">
+              <span>Session Telemetry Log (DPDP Act 2023 Compliant)</span>
+              <span class="mono" id="totalSessionsBadge">6 SESSIONS</span>
+            </div>
+            <div class="table-wrap">
+              <table class="rom-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Protocol</th>
+                    <th>Reps</th>
+                    <th>Peak ROM</th>
+                    <th>Form Score</th>
+                    <th>Safety / Pain</th>
+                  </tr>
+                </thead>
+                <tbody id="romTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bottombar">
+      <div>PhysioLens PWA &bull; 100% On-Device RAM Processing &bull; <strong class="coral-txt">Zero Video Stored or Uploaded</strong></div>
+      <div>Non-diagnostic home rehab companion &bull; iQOO Edge AI Showcase</div>
+    </footer>
+  </div>
+
+  <!-- Pain Stop Emergency Modal -->
+  <div class="modal-backdrop hidden" id="painModal">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <span>PAIN-STOP PROTOCOL TRIGGERED</span>
+        <button class="btn-close" id="btnClosePainModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="pain-msg">
+          Exercise paused immediately. Never push through sharp joint pain. We logged the exact joint angle (<strong id="painAngleReadout">94°</strong>) for your physiotherapist's review.
+        </p>
+        <div class="pain-hi">"Rukiye! Aaram kijiye. Aapka dard wala angle doctor report mein save ho gaya hai."</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-red" id="btnConfirmPainLog">Log Pain Event &amp; Rest</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

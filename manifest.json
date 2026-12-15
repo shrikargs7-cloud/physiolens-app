@@ -1,0 +1,18 @@
+{
+  "name": "PhysioLens — On-Device Rehab & Posture Coach",
+  "short_name": "PhysioLens",
+  "description": "60 FPS On-Device Smartphone Physiotherapy, 100Hz IMU Balance & Hinglish Voice Coach",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#111116",
+  "theme_color": "#E1191C",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
